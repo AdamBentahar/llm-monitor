@@ -1,78 +1,47 @@
-# 🤖 LLM Monitoring System — EPINEON AI Challenge 2026
+# LLM Monitor
 
-## 📌 Overview
-An automated system for collecting, normalizing, scoring, and recommending LLMs for enterprise use cases.
+Which language model fits which job? This tool scores models for five business uses and explains the ranking. Built for the EPINEON AI Challenge 2026.
 
-## 🏗️ Architecture
-- **Module 1** — Data collection from HuggingFace & Artificial Analysis (65+ models)
-- **Module 2** — Composite scoring engine with 5 enterprise profiles + REST API
-- **Module 3** — Streamlit dashboard + auto-generated digest report
-- **Bonus** — Automated daily scheduler (APScheduler)
+[![tests](https://github.com/AdamBentahar/llm-monitor/actions/workflows/tests.yml/badge.svg)](https://github.com/AdamBentahar/llm-monitor/actions/workflows/tests.yml)
 
-## ⚙️ Setup
+## How it works
 
-### 1. Clone the repository
-```bash
-git clone https://github.com/AdamBentahar/llm-monitor.git
-cd llm-monitor
+```mermaid
+flowchart LR
+    H[Hugging Face API<br/>popular open models] --> N[Normalise<br/>0 to 100]
+    A[Benchmark snapshot<br/>15 models] --> N
+    N --> D[(SQLite)]
+    D --> S[Weighted score<br/>per use case]
+    S --> API[REST API]
+    S --> UI[Streamlit dashboard]
+    S --> R[Daily digest]
 ```
 
-### 2. Create virtual environment
-```bash
-python -m venv venv
-venv\Scripts\activate
-```
+| Profile | Intelligence | Speed | Price | Context |
+|---|---:|---:|---:|---:|
+| `coding` | 40% | 25% | 20% | 15% |
+| `reasoning` | 50% | 15% | 15% | 20% |
+| `rag` | 25% | 20% | 20% | 35% |
+| `agents` | 35% | 30% | 20% | 15% |
+| `minimum_cost` | 20% | 20% | 50% | 10% |
 
-### 3. Install dependencies
+## Run it
+
 ```bash
 pip install -r requirements.txt
+python backend/collector/run.py                 # collect and score
+uvicorn backend.api.main:app --reload           # API on :8000/docs
+streamlit run frontend/dashboard.py             # dashboard
+python scheduler.py                             # refresh every 24 hours
 ```
 
-### 4. Run data collection
-```bash
-python backend/collector/run.py
-```
+`GET /recommend?profile=coding&commercial=true` returns the top three models under a permissive licence.
 
-### 5. Start the API
-```bash
-uvicorn backend.api.main:app --reload
-```
+## Good to know
 
-### 6. Start the dashboard
-```bash
-streamlit run frontend/dashboard.py
-```
+- Speed, price and intelligence figures are a **snapshot copied by hand** from artificialanalysis.ai in March 2026. They are out of date for choosing a model today. The Hugging Face list is live.
+- Hugging Face models come without benchmark figures, so they are listed but not ranked.
+- Two scoring faults were fixed in December 2026: a model with no known price was scored as if it were free, and Llama and Gemma models were labelled MIT or Apache although they have their own licences.
 
-### 7. Generate report
-```bash
-python backend/reports/generator.py
-```
-
-### 8. Run automated scheduler
-```bash
-python scheduler.py
-```
-
-## 🌐 API Endpoints
-- `GET /models` — List all models
-- `GET /recommend?profile=coding&commercial=true` — Get top 3 recommendations
-- `GET /new-models` — Get newly detected models
-- `GET /profiles` — List all profiles
-
-## 🏷️ Enterprise Profiles
-| Profile | Focus |
-|---|---|
-| coding | Intelligence + Speed |
-| reasoning | Intelligence + Context |
-| rag | Context Window + Price |
-| agents | Speed + Intelligence |
-| minimum_cost | Price efficiency |
-
-## 🛠️ Tech Stack
-- **Backend:** Python, FastAPI, SQLAlchemy, SQLite
-- **Frontend:** Streamlit
-- **Scheduler:** APScheduler
-- **Data Sources:** HuggingFace API, Artificial Analysis
-
-## 👤 Author
-Adam Bentahar — ESITH 2025/2026
+---
+Built by [Adam Bentahar](https://github.com/AdamBentahar), industrial engineering student at ESITH.

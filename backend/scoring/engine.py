@@ -31,14 +31,18 @@ PROFILES = {
     }
 }
 
-COMMERCIAL_LICENSES = {"Apache", "MIT", "Apache 2.0"}
+# Permissive licences only. Llama, Gemma and Qwen2-72B have their own terms, so a
+# "commercial" filter must not treat them as MIT or Apache.
+COMMERCIAL_LICENSES = {"apache", "apache 2.0", "apache-2.0", "mit"}
 
 def compute_score(model: dict, profile: str) -> float:
     weights = PROFILES.get(profile, PROFILES["reasoning"])
     
     intelligence = model.get("intelligence_score_norm") or 0
     speed = model.get("speed_norm") or 0
-    price = 100 - (model.get("price_norm") or 0)  # lower price = better
+    # Lower price is better, but an unknown price must not count as "free".
+    price_norm = model.get("price_norm")
+    price = 100 - price_norm if price_norm is not None else 0
     context = model.get("context_norm") or 0
     
     score = (
@@ -52,15 +56,11 @@ def compute_score(model: dict, profile: str) -> float:
 def get_recommendations(models: list, profile: str, commercial_only: bool = False) -> list:
     # Filter commercial licenses if needed
     if commercial_only:
-        models = [m for m in models if m.get("license_type") in COMMERCIAL_LICENSES]
+        models = [m for m in models if (m.get("license_type") or "").lower() in COMMERCIAL_LICENSES]
     
     # Filter models that have at least some data
-    valid_models = [m for m in models if any([
-        m.get("intelligence_score_norm"),
-        m.get("speed_norm"),
-        m.get("price_norm"),
-        m.get("context_norm")
-    ])]
+    metrics = ("intelligence_score_norm", "speed_norm", "price_norm", "context_norm")
+    valid_models = [m for m in models if any(m.get(k) is not None for k in metrics)]
     
     # Score each model
     scored = []

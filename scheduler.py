@@ -27,12 +27,6 @@ def daily_job():
     
     print("🎉 Daily job completed!")
 
-# Run immediately on start
-print("🚀 LLM Monitor Scheduler starting...")
-print("⏰ Pipeline will run every 24 hours")
-print("▶️ Running first execution now...")
-daily_job()
-
 # Schedule for every 24 hours
 scheduler.add_job(
     daily_job,
@@ -42,6 +36,11 @@ scheduler.add_job(
 )
 
 if __name__ == "__main__":
+    # Run immediately on start
+    print("🚀 LLM Monitor Scheduler starting...")
+    print("⏰ Pipeline will run every 24 hours")
+    print("▶️ Running first execution now...")
+    daily_job()
     try:
         scheduler.start()
     except KeyboardInterrupt:
